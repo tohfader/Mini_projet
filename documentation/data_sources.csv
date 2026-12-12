@@ -1,0 +1,2 @@
+source_name,official_url,authors,year,task,license_checked,access_date,access_restrictions,used_for,notes
+ExDark (Kaggle),https://www.kaggle.com/datasets,Loh et al. (ExDark benchmark),2019,low-light object detection,verify-kaggle-license,2026-12-07,do-not-redistribute-raw-if-restricted,benchmark,Extracted locally from Kaggle; keep large raw files out of Git if restricted.

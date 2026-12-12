@@ -1,0 +1,5 @@
+mode,images_evaluated,gt_boxes,total_detections,mAP@0.5,precision_at_0_5,recall_at_0_5,report_conf,false_positives,mean_confidence,latency_enhance_ms,latency_detect_ms,latency_ms_per_image,mAP_low,mAP_medium,mAP_high,low_luma_dets_per_img,medium_luma_dets_per_img,high_luma_dets_per_img,split
+raw,1474,4613,24711,0.5099,0.6719,0.5279,0.25,1189,0.1240,0.00,105.88,105.88,0.5038,0.5329,0.7487,15.991,20.627,14.000,test
+fixed_clahe,1474,4613,25746,0.5151,0.6709,0.5298,0.25,1199,0.1210,35.03,87.79,122.82,0.5079,0.5429,0.6250,16.817,20.747,13.857,test
+fixed_gamma,1474,4613,25217,0.5194,0.6749,0.5387,0.25,1197,0.1240,5.52,82.95,88.48,0.5136,0.5414,0.7432,16.381,20.755,13.857,test
+adaptive,1474,4613,26103,0.5205,0.6703,0.5359,0.25,1216,0.1208,64.92,85.40,150.32,0.5141,0.5471,0.6250,17.061,20.988,13.857,test

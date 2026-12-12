@@ -1,0 +1,1 @@
+Runs made BEFORE fixing apply_gamma (inverted) and BEFORE ground-truth boxes were attached (precision/recall = N/A). Kept as a failed-attempt record; do not use.

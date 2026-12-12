@@ -1,0 +1,52 @@
+project:
+  name: "mini-projet-subject-22"
+  seed: 42
+
+paths:
+  raw_dataset_dir: "data/raw/ExDark"
+  annotations_dir: "data/raw/ExDark_Anno"      # التسميات الرسمية (7363 ملفاً)
+  labels_dir: "data/labels"                    # تسميات YOLO المحوّلة (من attach_annotations.py)
+  output_data_dir: "data"
+  splits_dir: "data/splits"
+  experiments_dir: "experiments"
+  docs_dir: "documentation"
+
+dataset:
+  source_name: "ExDark (images: Kaggle copy; ground truth: official ExDark_Annno.zip)"
+  official_url: "https://github.com/cs-chan/Exclusively-Dark-Image-Dataset"
+  authors: "Loh & Chan"
+  year: 2019
+  version: "kaggle-extracted + official-groundtruth"
+  license_checked: "verify-before-submission"   # ريثما تتحقق من شروط الصور (Kaggle) والمستودع الرسمي
+  access_restrictions: "do-not-redistribute-raw-if-restricted"
+  split_ratios:                                # تقسيم خاص بي (وليس الرسمي)، يُوثَّق في التقرير
+    train: 0.60
+    val: 0.20
+    test: 0.20
+
+illumination:
+  low_threshold: 55.0
+  high_threshold: 115.0
+
+detector:
+  model_name: "yolov8n.pt"
+  conf_threshold: 0.01        # منخفضة لحساب mAP (لا تستعمل 0.25 هنا)
+  report_conf: 0.25           # عتبة precision / recall / false positives
+  iou_threshold: 0.45         # عتبة NMS
+  imgsz: 640
+  device: "cpu"
+
+baselines:
+  clahe:
+    clip_limit: 2.0
+    tile_grid_size: [8, 8]
+  gamma:
+    gamma_value: 0.55         # أقل من 1 => تفتيح (بعد تصحيح apply_gamma)
+
+proposed:
+  # يضبط معامل التحسين اعتماداً على متوسط سطوع الصورة فقط (بدون استخدام تسميات test)
+  target_mean_luma: 110.0
+  min_gamma: 0.35
+  max_gamma: 1.20
+  min_clahe_clip: 1.0
+  max_clahe_clip: 4.0

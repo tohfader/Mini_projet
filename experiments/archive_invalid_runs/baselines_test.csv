@@ -1,0 +1,4 @@
+mode,images_evaluated,total_detections,false_positives,precision_at_0_5,recall_at_0_5,mean_confidence,latency_ms_per_image,low_luma_dets_per_img,medium_luma_dets_per_img,high_luma_dets_per_img,split
+raw,1474,4470,4470,N/A,N/A,0.5702,62.26,2.862,3.892,2.143,test
+fixed_clahe,1474,4509,4509,N/A,N/A,0.5680,96.49,2.891,3.904,2.286,test
+fixed_gamma,1474,3075,3075,N/A,N/A,0.5465,72.18,1.881,3.100,1.714,test

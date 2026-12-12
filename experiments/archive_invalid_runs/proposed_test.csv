@@ -1,0 +1,2 @@
+mode,images_evaluated,total_detections,false_positives,precision_at_0_5,recall_at_0_5,mean_confidence,latency_ms_per_image,low_luma_dets_per_img,medium_luma_dets_per_img,high_luma_dets_per_img,split
+adaptive,1474,3151,3151,N/A,N/A,0.5438,123.54,1.823,3.675,2.286,test

@@ -1,0 +1,28 @@
+group,n_images,comparison,mAP50,ci_lo,ci_hi,CI_excludes_0
+all,1474,raw,0.5099,0.4903,0.5358,
+all,1474,fixed_clahe,0.5151,0.4958,0.541,
+all,1474,fixed_gamma,0.5194,0.4996,0.5444,
+all,1474,adaptive,0.5205,0.5008,0.5457,
+all,1474,fixed_clahe - raw,0.0052,-0.0014,0.0111,False
+all,1474,fixed_gamma - raw,0.0095,0.0053,0.0137,True
+all,1474,adaptive - raw,0.0106,0.0038,0.0171,True
+all,1474,adaptive - fixed_gamma,0.0011,-0.0052,0.0077,False
+all,1474,adaptive - fixed_clahe,0.0054,0.0003,0.0109,True
+low,1218,raw,0.5038,0.4818,0.5328,
+low,1218,fixed_clahe,0.5079,0.4853,0.5381,
+low,1218,fixed_gamma,0.5136,0.4916,0.5435,
+low,1218,adaptive,0.5141,0.4926,0.5435,
+low,1218,fixed_clahe - raw,0.0041,-0.0029,0.0111,False
+low,1218,fixed_gamma - raw,0.0098,0.0054,0.0139,True
+low,1218,adaptive - raw,0.0103,0.0028,0.0183,True
+low,1218,adaptive - fixed_gamma,0.0005,-0.0063,0.0083,False
+low,1218,adaptive - fixed_clahe,0.0062,-0.0,0.0123,False
+medium,249,raw,0.5329,0.4957,0.5881,
+medium,249,fixed_clahe,0.5429,0.5022,0.6001,
+medium,249,fixed_gamma,0.5414,0.5015,0.5989,
+medium,249,adaptive,0.5471,0.5071,0.6044,
+medium,249,fixed_clahe - raw,0.0099,-0.0011,0.0206,False
+medium,249,fixed_gamma - raw,0.0084,-0.0005,0.0172,False
+medium,249,adaptive - raw,0.0142,0.0017,0.0273,True
+medium,249,adaptive - fixed_gamma,0.0058,-0.0062,0.0187,False
+medium,249,adaptive - fixed_clahe,0.0043,-0.0006,0.0106,False

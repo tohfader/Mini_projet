@@ -1,0 +1,129 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{booktabs,graphicx,amsmath,array,float}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=blue,urlcolor=blue]{hyperref}
+
+% ---- fill in before submission ----
+\newcommand{\repoid}{Mini\_projet}
+\newcommand{\commithash}{[final commit hash]}
+
+\title{Does Per-Image Illumination-Adaptive Enhancement Help a Frozen Detector on Low-Light Images?\\
+\large A Controlled Study on ExDark with YOLOv8n}
+\author{Derouiche Tohfa \and Mimouna Bouzegag\\[4pt]
+Department of Computer Science, University of Echahid Hamma Lakhdar -- El Oued, Algeria\\
+Repository: \texttt{\repoid}, commit \texttt{\commithash}}
+\date{Academic year 2026--2027}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Low-light images degrade object detectors, and image enhancement is a common pre-processing remedy. We ask whether choosing the enhancement strength \emph{per image} from a simple illumination statistic, without training and without test labels, improves a frozen COCO-pretrained detector (YOLOv8n) more than a fixed enhancement. We use ExDark (12 classes), our own 60/20/20 split, and compare raw images, fixed CLAHE, fixed gamma and an adaptive gamma+CLAHE rule. All parameters were tuned on a validation sample only, and the test split (1474 images) was evaluated once with a paired bootstrap. Mild enhancement gave a small but statistically detectable gain in mAP@0.5 over raw images (adaptive: $+0.011$, 95\% CI $[0.004,0.017]$), whereas strong enhancement lowered validation mAP. However, the adaptive rule was not distinguishable from a well-tuned fixed gamma ($+0.001$, CI $[-0.005,0.008]$); after tuning, the rule reduces to an almost constant transform for the majority of images. The adaptive rule also cost about 44~ms more per image on CPU. We conclude that, in this setting, simple illumination-driven strength selection adds no demonstrated benefit beyond mild fixed enhancement. Results are limited to one detector, one dataset and one split.
+\end{abstract}
+
+\section{Introduction}
+Detectors trained on well-lit data lose accuracy on night-time and dark-scene images. A cheap remedy is to enhance the image before detection. A single global enhancement strength, however, may over-amplify noise in some images and under-correct others. This motivates choosing the strength from the image itself.
+
+\paragraph{Research question.} On ExDark, does selecting gamma and CLAHE strength per image from the mean luminance of the image (no training, no test labels) give a higher mAP@0.5 for a frozen YOLOv8n detector than (i) raw images, and (ii) a fixed enhancement tuned equally carefully?
+
+\paragraph{Scope and contributions.} This is a six-week mini-project, not a new detector or enhancer. We provide (a) a controlled comparison under identical splits, detector and metric; (b) a validation-only tuning protocol applied equally to all methods; (c) paired bootstrap confidence intervals; and (d) an analysis showing why the adaptive rule did not outperform fixed gamma. We do not claim a novel method.
+
+\section{Related Work}
+\textbf{ExDark}~\cite{loh2019exdark} is a benchmark of low-light images with bounding boxes for 12 object classes under ten lighting types; it is a dataset paper and does not propose the methods tested here. \textbf{Image-Adaptive YOLO}~\cite{liu2022iayolo} predicts the parameters of a differentiable image-processing module with a small network trained jointly with the detector, targeting adverse-weather detection. \textbf{Gu et al.}~\cite{gu2025foco} (CVPR 2025) train a low-light enhancer using features from several vision foundation models so that both visual quality and downstream performance improve.
+
+\paragraph{Gap addressed.} The two methods above require \emph{training} an enhancer or an adaptive module and are evaluated with their own detectors and data. Our experiment instead tests, on ExDark with an \emph{unchanged} pretrained detector, whether a training-free, label-free rule that sets enhancement strength per image beats fixed enhancement under the same fixed metric. We make no claim that this gap is unexplored in the wider literature; this report does not include an exhaustive search.
+
+\section{Methodology}
+\subsection{Data and split}
+Images were obtained from a Kaggle copy of ExDark (7363 images); the ground-truth boxes come from the official ExDark annotation archive (\texttt{ExDark\_Annno.zip}, 7363 files, format \texttt{class l t w h}) and were converted to normalised YOLO format. We used \emph{our own} random 60/20/20 split (train 4417 / val 1472 / test 1474 images), not the official split. The training part is unused because no model is trained; it is kept for completeness. Illumination strata are defined from the mean luminance $\bar L\in[0,255]$ of each image: low ($\bar L<55$), medium ($55\le \bar L<115$), high ($\bar L\ge115$). The licence terms of the Kaggle copy and the official release must be checked and recorded (see \texttt{documentation/data\_sources.csv}).
+
+\subsection{Detector and metrics}
+We use the COCO-pretrained YOLOv8n~\cite{jocher2023yolov8,lin2014coco}, unchanged, at image size 640, NMS IoU 0.45, confidence threshold 0.01, on CPU. Only the 12 COCO classes corresponding to ExDark classes are kept (bicycle, boat, bottle, bus, car, cat, chair, cup, dog, motorcycle, person, dining table); other detections are discarded. The primary metric is mAP@0.5 (all-point interpolation, mean over the 12 classes). Secondary metrics are precision and recall at confidence $\ge0.25$ and IoU 0.5, false positives, and CPU latency per image (enhancement plus detection).
+
+\subsection{Compared methods}
+\textbf{Raw}: no enhancement. \textbf{Fixed gamma}: $I_{out}=I_{in}^{\gamma}$ (on $[0,1]$; $\gamma<1$ brightens), one $\gamma$ for all images. \textbf{Fixed CLAHE}~\cite{zuiderveld1994clahe}: CLAHE on the L channel of LAB, $8\times8$ tiles, one clip limit. \textbf{Adaptive (proposed)}: with mean luminance $\bar L$ and target $T$,
+\begin{equation}
+\gamma=\operatorname{clip}\!\big((\bar L/T)^{0.65},\,\gamma_{\min},\,\gamma_{\max}\big),\qquad
+c = c_{\min}+\operatorname{clip}\!\big(\tfrac{T-\bar L}{T},0,1\big)(c_{\max}-c_{\min}),
+\end{equation}
+followed by gamma correction with $\gamma$ and CLAHE with clip limit $c$. No labels are used.
+
+\subsection{Tuning and evaluation protocol}
+All parameters were tuned on a fixed random sample of 300 validation images (seed 42) maximising val mAP@0.5. Grids: fixed gamma $\{0.5,\dots,0.9\}$; fixed CLAHE clip $\{1,2,3,4\}$; adaptive in two rounds (round 1: $T\in\{50,70,90,110\}$, $\gamma_{\min}\in\{0.5,0.7\}$, $c_{\max}\in\{1,2,3\}$, $\gamma_{\max}=1.2$; round 2, added after observing that $\gamma_{\max}>1$ darkens bright images: $T\in\{50,70,90\}$, $\gamma_{\min}\in\{0.7,0.8,0.9\}$, $c_{\max}\in\{1,2\}$, $\gamma_{\max}=1.0$). The adaptive method therefore received more tuning configurations (42) than the baselines (9 and 4), which if anything favours it. Frozen values: fixed gamma $0.9$; fixed CLAHE clip $1.0$; adaptive $T=70$, $\gamma_{\min}=0.9$, $\gamma_{\max}=1.0$, $c_{\min}=c_{\max}=1.0$. The test split was then evaluated once. Before freezing, the first 150 test images were used to debug the code (not for tuning). Uncertainty is estimated with a paired image-level bootstrap (1000 resamples, same resamples for all methods); there is no training, hence no seed variation. Differences are called detectable if the 95\% interval excludes zero; we apply no multiple-comparison correction.
+
+\section{Results and Analysis}
+\subsection{Test results}
+\begin{table}[H]\centering\small
+\caption{Test split (1474 images). mAP@0.5 with 95\% bootstrap CI; precision/recall at conf.\ $\ge0.25$; FP = false positives at conf.\ $\ge0.25$; latency on CPU (single run, noisy).}
+\begin{tabular}{lcccccc}\toprule
+Method & mAP@0.5 & 95\% CI & Prec. & Recall & FP & ms/img\\\midrule
+Raw & 0.5099 & [0.4903, 0.5358] & 0.672 & 0.528 & 1189 & 105.9\\
+Fixed CLAHE & 0.5151 & [0.4958, 0.5410] & 0.671 & 0.530 & 1199 & 122.8\\
+Fixed gamma & 0.5194 & [0.4996, 0.5444] & 0.675 & 0.539 & 1197 & 88.5\\
+Adaptive & 0.5205 & [0.5008, 0.5457] & 0.670 & 0.536 & 1216 & 150.3\\\bottomrule
+\end{tabular}\end{table}
+
+\begin{table}[H]\centering\small
+\caption{Paired mAP@0.5 differences on test (95\% bootstrap CI). ``Excludes 0'' means the interval does not contain zero.}
+\begin{tabular}{lccc}\toprule
+Comparison & $\Delta$mAP & 95\% CI & Excludes 0\\\midrule
+Fixed CLAHE $-$ Raw & $+0.0052$ & [$-0.0014$, 0.0111] & no\\
+Fixed gamma $-$ Raw & $+0.0095$ & [0.0053, 0.0137] & yes\\
+Adaptive $-$ Raw & $+0.0106$ & [0.0038, 0.0171] & yes\\
+Adaptive $-$ Fixed gamma & $+0.0011$ & [$-0.0052$, 0.0077] & no\\
+Adaptive $-$ Fixed CLAHE & $+0.0054$ & [0.0003, 0.0109] & yes (borderline)\\\bottomrule
+\end{tabular}\end{table}
+
+\IfFileExists{figures/map_ci.pdf}{\begin{figure}[H]\centering
+\includegraphics[width=.8\linewidth]{figures/map_ci.pdf}
+\caption{Test mAP@0.5 with 95\% paired-bootstrap intervals (all test images and per illumination stratum).}\end{figure}}{}
+
+\subsection{By illumination stratum (exploratory)}
+\begin{table}[H]\centering\small
+\caption{mAP@0.5 per stratum on test (95\% CI); $\Delta$ is Adaptive $-$ method. The high stratum (7 images) is omitted.}
+\begin{tabular}{lccccc}\toprule
+Stratum & $n$ & Raw & Fixed gamma & Adaptive & $\Delta$ vs.\ Raw [CI]\\\midrule
+Low ($\bar L<55$) & 1218 & 0.5038 & 0.5136 & 0.5141 & $+0.0103$ [0.0028, 0.0183]\\
+Medium & 249 & 0.5329 & 0.5414 & 0.5471 & $+0.0142$ [0.0017, 0.0273]\\\bottomrule
+\end{tabular}\end{table}
+In both strata, adaptive vs.\ fixed gamma is not distinguishable from zero (low: $+0.0005$ [$-0.0063$, 0.0083]; medium: $+0.0058$ [$-0.0062$, 0.0187]). The medium stratum has only 249 images and wide intervals, so we make no claim that the gain differs between strata. These stratum analyses are secondary and exploratory.
+
+\subsection{Ablation on the validation sample}
+\begin{table}[H]\centering\small
+\caption{Validation mAP@0.5 on the 300-image sample (no confidence intervals; differences below about 0.01 should not be interpreted).}
+\begin{tabular}{lcccccc}\toprule
+Raw & \multicolumn{5}{c}{Fixed gamma $\gamma=$} \\
+ & 0.5 & 0.6 & 0.7 & 0.8 & 0.9\\\midrule
+0.5528 & 0.5141 & 0.5381 & 0.5543 & 0.5569 & 0.5600\\\bottomrule
+\end{tabular}\\[4pt]
+\begin{tabular}{lcccc}\toprule
+Fixed CLAHE clip & 1.0 & 2.0 & 3.0 & 4.0\\\midrule
+val mAP@0.5 & 0.5566 & 0.5385 & 0.5399 & 0.5393\\\bottomrule
+\end{tabular}\\[4pt]
+\begin{tabular}{lcc}\toprule
+Adaptive ($T=70,\gamma_{\min}=0.9,\gamma_{\max}=1$) & $c_{\max}=1$ & $c_{\max}=2$\\\midrule
+val mAP@0.5 & 0.5651 & 0.5493\\\bottomrule
+\end{tabular}\end{table}
+Stronger enhancement consistently lowered validation mAP (gamma 0.5: 0.514; CLAHE clip 2--4: about 0.54), and the best settings were the mildest ones. The ablation that switches off the proposed idea (per-image adaptation) is the comparison with fixed gamma in Table~2.
+
+\subsection{Why adaptive did not beat fixed gamma}
+With the frozen parameters, $(\bar L/70)^{0.65}\le0.9$ whenever $\bar L\le 59.5$, so $\gamma=\gamma_{\min}=0.9$ for every such image; $\gamma$ reaches $1.0$ at $\bar L\ge70$ and $c=1.0$ for all images. Since 1218 of the 1474 test images (83\%) have $\bar L<55$ (assuming the stored luminance matches the one used in enhancement), the tuned adaptive rule is for them \emph{identical} to fixed gamma 0.9 plus CLAHE at clip 1.0. The tuning thus drove the rule towards a nearly constant transform, which explains the null difference to fixed gamma. This follows from the formulas above and was not separately verified per image.
+
+\section{Discussion and Limitations}
+\textbf{What the evidence supports.} (i) Mild brightening gives a small gain in mAP@0.5 (about one point) for YOLOv8n on ExDark, detectable under our bootstrap. (ii) Strong enhancement hurts. (iii) We found no evidence that per-image strength selection from mean luminance beats a well-tuned fixed gamma, and it costs more computation.
+
+\textbf{Threats to validity.} One detector, one dataset, one own split; the Kaggle copy and our split may differ from the official protocol, and near-duplicate consecutive images in ExDark may make bootstrap intervals too narrow (images are treated as independent). The validation tuning sample is small and noisy, and selecting a maximum over many configurations is optimistic. Five paired comparisons were made without correction. Latency was measured once on a shared CPU and is noisy (fixed gamma appeared faster than raw, which cannot be due to computation), so only order of magnitude is meaningful. Illumination strata are very unbalanced (1218/249/7). Gains are small in absolute terms and we did not assess visual quality.
+
+\textbf{Non-claims.} We do not claim improved detection in practice, results for other detectors or datasets, or novelty of the method. A redesigned rule (e.g.\ without a binding floor, or learned) would require new validation tuning and a new test protocol; we leave it as future work rather than adapting the method after seeing test results.
+
+\section{Conclusion}
+Under a fixed, validation-tuned protocol, mild enhancement improved mAP@0.5 of a frozen YOLOv8n on ExDark by about 0.01, while the proposed per-image adaptive rule did not differ detectably from fixed gamma (difference $+0.001$, CI $[-0.005,0.008]$) and was slower. The tuned rule collapses to a near-constant transform for most images. Future work: a rule that does not saturate at its parameter bounds, other detectors, the official split, and trained enhancers such as those in related work.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\appendix
+\section{Reproducibility}
+Environment: Python with Ultralytics YOLOv8, OpenCV, NumPy (versions pinned in \texttt{requirements.txt}). Commands: \texttt{python scripts/attach\_annotations.py}; \texttt{python scripts/tune\_val.py --n 300}; \texttt{python scripts/tune\_adaptive\_v2.py --n 300}; \texttt{python scripts/run\_quick.py --config configs/experiment\_tuned.yaml}; \texttt{python scripts/bootstrap\_test.py --config configs/experiment\_tuned.yaml}. The complete AI prompt history is in \texttt{prompts/PROMPT\_LOG.md} and the use declaration in \texttt{AI\_USAGE\_DECLARATION.md}.
+\end{document}
